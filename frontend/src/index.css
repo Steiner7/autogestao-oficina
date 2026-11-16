@@ -1,3 +1,4 @@
+/* Fonte e cores padrão */
 :root {
   font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
   color: #1e293b;
@@ -6,12 +7,54 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
-* { box-sizing: border-box; }
-html, body, #root { margin: 0; min-height: 100%; width: 100%; }
-body { min-width: 320px; }
-button, input, select, textarea { font: inherit; }
-button { cursor: pointer; }
-button:disabled { cursor: not-allowed; opacity: .6; }
-a { text-decoration: none; }
-h1, h2, h3, h4, p { margin-top: 0; }
-:focus-visible { outline: 3px solid rgba(37,99,235,.55); outline-offset: 2px; }
+
+/* Reset */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+  width: 100%;
+}
+
+body {
+  min-width: 320px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+a {
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin-top: 0;
+}
+
+/* Foco visível na navegação por teclado */
+:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.55);
+  outline-offset: 2px;
+}
