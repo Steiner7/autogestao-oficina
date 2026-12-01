@@ -20,10 +20,38 @@ export default function App() {
             <BrowserRouter>
               <Routes>
                 <Route path="/" element={<Login />} />
-                <Route path="/dashboard" element={<RotaProtegida><Dashboard /></RotaProtegida>} />
-                <Route path="/clientes" element={<RotaProtegida><Clientes /></RotaProtegida>} />
-                <Route path="/veiculos" element={<RotaProtegida><Veiculos /></RotaProtegida>} />
-                <Route path="/ordens-servico" element={<RotaProtegida><OrdensServico /></RotaProtegida>} />
+                <Route
+                  path="/dashboard"
+                  element={
+                    <RotaProtegida>
+                      <Dashboard />
+                    </RotaProtegida>
+                  }
+                />
+                <Route
+                  path="/clientes"
+                  element={
+                    <RotaProtegida>
+                      <Clientes />
+                    </RotaProtegida>
+                  }
+                />
+                <Route
+                  path="/veiculos"
+                  element={
+                    <RotaProtegida>
+                      <Veiculos />
+                    </RotaProtegida>
+                  }
+                />
+                <Route
+                  path="/ordens-servico"
+                  element={
+                    <RotaProtegida>
+                      <OrdensServico />
+                    </RotaProtegida>
+                  }
+                />
                 <Route path="*" element={<Login />} />
               </Routes>
             </BrowserRouter>

@@ -1,4 +1,3 @@
-// Uso: npm run criar-usuario -- "<nome>" <login> <senha>
 import bcrypt from "bcryptjs";
 import { pool } from "../db.js";
 

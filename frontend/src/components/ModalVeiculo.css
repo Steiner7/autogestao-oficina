@@ -1,4 +1,3 @@
-/* Modal de veículos: estilo compartilhado em App.css. */
-.veiculo-modal {
+.modal-box.veiculo-modal {
   max-width: 550px;
 }

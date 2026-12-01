@@ -1,4 +1,3 @@
-/* Modal de Ordens de Serviço utiliza os componentes compartilhados do App.css. */
-.os-modal {
+.modal-box.os-modal {
   max-width: 570px;
 }

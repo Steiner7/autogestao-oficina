@@ -12,11 +12,25 @@ const STATUS = ["Aberta", "Em andamento", "Concluída", "Cancelada"] as const;
 
 const ordemSchema = z.object({
   veiculoId: z.number({ error: "Selecione um veículo." }).int().positive("Selecione um veículo."),
-  descricao: z.string({ error: "Informe a descrição do serviço." }).trim().min(1, "Informe a descrição do serviço."),
-  // decimal(10,2): até 99.999.999,99 e no máximo duas casas decimais.
-  valor: z.number().nullable().optional().default(null)
-    .refine((valor) => valor === null || (Number.isFinite(valor) && valor >= 0 && valor < 1e8 && Math.round(valor * 100) / 100 === valor),
-      "Informe um valor válido, com no máximo duas casas decimais.")
+  descricao: z
+    .string({ error: "Informe a descrição do serviço." })
+    .trim()
+    .min(1, "Informe a descrição do serviço."),
+
+  valor: z
+    .number()
+    .nullable()
+    .optional()
+    .default(null)
+    .refine(
+      (valor) =>
+        valor === null ||
+        (Number.isFinite(valor) &&
+          valor >= 0 &&
+          valor < 1e8 &&
+          Math.round(valor * 100) / 100 === valor),
+      "Informe um valor válido, com no máximo duas casas decimais."
+    )
 });
 
 const atualizacaoSchema = ordemSchema.extend({
@@ -36,12 +50,13 @@ ordensServicoRoutes.get("/", async (_req, res) => {
 });
 
 ordensServicoRoutes.get("/:id", async (req, res) => {
-  const { rows } = await pool.query(`SELECT ${colunas} FROM ordem_servico WHERE id_os = $1`, [parseId(req.params.id)]);
+  const { rows } = await pool.query(`SELECT ${colunas} FROM ordem_servico WHERE id_os = $1`, [
+    parseId(req.params.id)
+  ]);
   if (!rows[0]) throw new HttpError(404, "Ordem de serviço não encontrada.");
   res.json(rows[0]);
 });
 
-// Toda OS nasce "Aberta", com a data de hoje e vinculada ao usuário autenticado.
 ordensServicoRoutes.post("/", async (req, res) => {
   const dados = ordemSchema.parse(req.body);
   await garantirVeiculo(dados.veiculoId);
@@ -53,7 +68,6 @@ ordensServicoRoutes.post("/", async (req, res) => {
   res.status(201).json(rows[0]);
 });
 
-// Ao concluir, mantém a data de fechamento já existente ou usa a de hoje; outros status limpam a data.
 ordensServicoRoutes.put("/:id", async (req, res) => {
   const id = parseId(req.params.id);
   const dados = atualizacaoSchema.parse(req.body);
@@ -85,7 +99,9 @@ ordensServicoRoutes.patch("/:id/concluir", async (req, res) => {
 });
 
 ordensServicoRoutes.delete("/:id", async (req, res) => {
-  const { rowCount } = await pool.query("DELETE FROM ordem_servico WHERE id_os = $1", [parseId(req.params.id)]);
+  const { rowCount } = await pool.query("DELETE FROM ordem_servico WHERE id_os = $1", [
+    parseId(req.params.id)
+  ]);
   if (!rowCount) throw new HttpError(404, "Ordem de serviço não encontrada.");
   res.status(204).end();
 });

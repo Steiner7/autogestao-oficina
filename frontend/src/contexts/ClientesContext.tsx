@@ -48,7 +48,7 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
 
   async function atualizarCliente(id: number, dados: DadosCliente) {
     const cliente = await api<Cliente>(`/clientes/${id}`, { method: "PUT", body: dados });
-    setClientes((anteriores) => anteriores.map((c) => c.id === id ? cliente : c));
+    setClientes((anteriores) => anteriores.map((c) => (c.id === id ? cliente : c)));
     return cliente;
   }
 
@@ -58,7 +58,17 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <ClientesContext.Provider value={{ clientes, carregando, erro, recarregar, criarCliente, atualizarCliente, excluirCliente }}>
+    <ClientesContext.Provider
+      value={{
+        clientes,
+        carregando,
+        erro,
+        recarregar,
+        criarCliente,
+        atualizarCliente,
+        excluirCliente
+      }}
+    >
       {children}
     </ClientesContext.Provider>
   );

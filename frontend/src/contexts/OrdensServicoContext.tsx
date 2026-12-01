@@ -42,7 +42,7 @@ export function OrdensServicoProvider({ children }: { children: ReactNode }) {
   }, [token, recarregar]);
 
   function substituir(ordem: OrdemServico) {
-    setOrdens((anteriores) => anteriores.map((os) => os.id === ordem.id ? ordem : os));
+    setOrdens((anteriores) => anteriores.map((os) => (os.id === ordem.id ? ordem : os)));
     return ordem;
   }
 
@@ -53,15 +53,21 @@ export function OrdensServicoProvider({ children }: { children: ReactNode }) {
   }
 
   async function atualizarOrdem(id: number, dados: DadosAtualizacaoOS) {
-    return substituir(await api<OrdemServico>(`/ordens-servico/${id}`, { method: "PUT", body: dados }));
+    return substituir(
+      await api<OrdemServico>(`/ordens-servico/${id}`, { method: "PUT", body: dados })
+    );
   }
 
   async function concluirOrdem(id: number) {
-    return substituir(await api<OrdemServico>(`/ordens-servico/${id}/concluir`, { method: "PATCH" }));
+    return substituir(
+      await api<OrdemServico>(`/ordens-servico/${id}/concluir`, { method: "PATCH" })
+    );
   }
 
   return (
-    <OrdensServicoContext.Provider value={{ ordens, carregando, erro, recarregar, criarOrdem, atualizarOrdem, concluirOrdem }}>
+    <OrdensServicoContext.Provider
+      value={{ ordens, carregando, erro, recarregar, criarOrdem, atualizarOrdem, concluirOrdem }}
+    >
       {children}
     </OrdensServicoContext.Provider>
   );

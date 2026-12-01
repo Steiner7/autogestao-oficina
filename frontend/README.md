@@ -27,6 +27,14 @@ Acesse o endereço mostrado pelo Vite (normalmente http://localhost:5173). Em de
 npm run build
 ```
 
+### Formatação do código
+
+O código segue o padrão do Prettier, configurado em `.prettierrc.json` na raiz do projeto. Para formatar tudo:
+
+```bash
+npx prettier --write .
+```
+
 ## Páginas e funcionalidades
 
 | Rota | Funcionalidades |
@@ -77,7 +85,9 @@ frontend/
 │   │   ├── OrdemServico.ts
 │   │   └── Usuario.ts
 │   ├── utils/
-│   │   └── mascaras.ts
+│   │   ├── formatadores.ts
+│   │   ├── mascaras.ts
+│   │   └── statusOS.ts
 │   ├── App.tsx
 │   ├── App.css
 │   ├── index.css

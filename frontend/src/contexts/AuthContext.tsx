@@ -26,20 +26,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => definirAoNaoAutorizado(null);
   }, [sair]);
 
-  // Restaura os dados do usuário (e valida o token) ao recarregar a página.
   useEffect(() => {
     if (!token || usuario) return;
-    api<{ usuario: Usuario }>("/auth/me").then((dados) => setUsuario(dados.usuario)).catch(() => {});
+    api<{ usuario: Usuario }>("/auth/me")
+      .then((dados) => setUsuario(dados.usuario))
+      .catch(() => {});
   }, [token, usuario]);
 
   async function entrar(login: string, senha: string) {
-    const dados = await api<{ token: string; usuario: Usuario }>("/auth/login", { method: "POST", body: { login, senha } });
+    const dados = await api<{ token: string; usuario: Usuario }>("/auth/login", {
+      method: "POST",
+      body: { login, senha }
+    });
     salvarToken(dados.token);
     setToken(dados.token);
     setUsuario(dados.usuario);
   }
 
-  return <AuthContext.Provider value={{ token, usuario, entrar, sair }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ token, usuario, entrar, sair }}>{children}</AuthContext.Provider>
+  );
 }
 
 export function useAuth() {

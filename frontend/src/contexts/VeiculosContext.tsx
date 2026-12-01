@@ -48,7 +48,7 @@ export function VeiculosProvider({ children }: { children: ReactNode }) {
 
   async function atualizarVeiculo(id: number, dados: DadosVeiculo) {
     const veiculo = await api<Veiculo>(`/veiculos/${id}`, { method: "PUT", body: dados });
-    setVeiculos((anteriores) => anteriores.map((v) => v.id === id ? veiculo : v));
+    setVeiculos((anteriores) => anteriores.map((v) => (v.id === id ? veiculo : v)));
     return veiculo;
   }
 
@@ -58,7 +58,17 @@ export function VeiculosProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <VeiculosContext.Provider value={{ veiculos, carregando, erro, recarregar, criarVeiculo, atualizarVeiculo, excluirVeiculo }}>
+    <VeiculosContext.Provider
+      value={{
+        veiculos,
+        carregando,
+        erro,
+        recarregar,
+        criarVeiculo,
+        atualizarVeiculo,
+        excluirVeiculo
+      }}
+    >
       {children}
     </VeiculosContext.Provider>
   );

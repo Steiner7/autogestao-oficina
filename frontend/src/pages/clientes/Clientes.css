@@ -3,7 +3,6 @@
   padding: 40px;
 }
 
-/* Responsivo */
 @media (max-width: 768px) {
   .clientes-content {
     padding: 20px;
