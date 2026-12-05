@@ -47,35 +47,45 @@ npx prettier --write .
 
 As páginas internas redirecionam para o login quando não há sessão. Se o token expirar, a sessão é encerrada na próxima requisição.
 
+### Recursos de interface
+
+- **Avisos e confirmações**: mensagens de sucesso, erro e alerta aparecem como notificações no canto da tela, e ações importantes (excluir, concluir OS) pedem confirmação em uma janela própria do sistema (`AvisosContext`).
+- **Campos com sugestões**: marca e modelo do veículo são digitados e o sistema sugere os nomes da tabela FIPE (aceita palavras em qualquer ordem, sem diferenciar acentos). O mesmo campo é usado para escolher o proprietário do veículo e o veículo da OS.
+- **Janelas (modais)**: fecham com a tecla Esc, bloqueiam a rolagem do fundo e devolvem o foco ao elemento anterior.
+- **Pesquisas** ignoram maiúsculas e acentos.
+
 ## Estrutura
 
 ```text
 frontend/
 ├── public/
+│   └── favicon.svg
 ├── src/
 │   ├── components/
-│   │   ├── HistoricoVeiculo.tsx
-│   │   ├── HistoricoVeiculo.css
+│   │   ├── CampoSugestoes.tsx, CampoSugestoes.css
+│   │   ├── ErroCarregamento.tsx
+│   │   ├── HistoricoVeiculo.tsx, HistoricoVeiculo.css
+│   │   ├── Layout.tsx
+│   │   ├── Modal.tsx
 │   │   ├── ModalCliente.tsx
-│   │   ├── ModalCliente.css
 │   │   ├── ModalVeiculo.tsx
-│   │   ├── ModalVeiculo.css
 │   │   ├── ModalOrdemServico.tsx
-│   │   ├── ModalOrdemServico.css
 │   │   ├── RotaProtegida.tsx
-│   │   ├── Sidebar.tsx
-│   │   └── Sidebar.css
+│   │   └── Sidebar.tsx, Sidebar.css
 │   ├── contexts/
 │   │   ├── AuthContext.tsx
+│   │   ├── AvisosContext.tsx
 │   │   ├── ClientesContext.tsx
 │   │   ├── VeiculosContext.tsx
 │   │   └── OrdensServicoContext.tsx
+│   ├── hooks/
+│   │   └── useTituloPagina.ts
 │   ├── pages/
 │   │   ├── login/Login.tsx, Login.css
 │   │   ├── dashboard/Dashboard.tsx, Dashboard.css
-│   │   ├── clientes/Clientes.tsx, Clientes.css
-│   │   ├── veiculos/Veiculos.tsx, Veiculos.css
-│   │   └── ordensServico/OrdensServico.tsx, OrdensServico.css
+│   │   ├── clientes/Clientes.tsx
+│   │   ├── veiculos/Veiculos.tsx
+│   │   └── ordensServico/OrdensServico.tsx
 │   ├── services/
 │   │   ├── api.ts
 │   │   └── fipe.ts
@@ -87,7 +97,8 @@ frontend/
 │   ├── utils/
 │   │   ├── formatadores.ts
 │   │   ├── mascaras.ts
-│   │   └── statusOS.ts
+│   │   ├── statusOS.ts
+│   │   └── texto.ts
 │   ├── App.tsx
 │   ├── App.css
 │   ├── index.css

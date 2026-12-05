@@ -150,13 +150,39 @@
   background: #1d4ed8;
 }
 
-.login-message {
+.login-submit:disabled:hover {
+  background: #2563eb;
+}
+
+.login-message,
+.login-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   margin: 20px 0 0;
-  padding: 13px;
-  border-radius: 8px;
-  background: #eff6ff;
-  color: #1e40af;
+  padding: 13px 14px;
+  border-radius: 9px;
   font-size: 14px;
+  line-height: 1.5;
+  animation: aparecer 0.2s ease-out;
+}
+
+.login-message {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+.login-message svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  font-size: 17px;
+}
+
+.login-info {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
 }
 
 @media (max-width: 850px) {

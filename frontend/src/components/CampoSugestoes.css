@@ -1,0 +1,76 @@
+.campo-sugestoes {
+  position: relative;
+}
+
+.form-field .campo-sugestoes input {
+  padding-right: 38px;
+}
+
+.campo-sugestoes-seta {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  color: #64748b;
+  font-size: 18px;
+  pointer-events: none;
+  transition: transform 0.15s;
+}
+
+.campo-sugestoes-seta.aberto {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.campo-sugestoes-lista {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 240px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  animation: sugestoes-entrar 0.12s ease-out;
+}
+
+.campo-sugestoes-lista.acima {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+
+.campo-sugestoes-lista li {
+  padding: 9px 12px;
+  border-radius: 7px;
+  color: #1e293b;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.campo-sugestoes-lista li.destacado {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.campo-sugestoes-lista mark {
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+}
+
+.campo-sugestoes-lista li.campo-sugestoes-vazio {
+  color: #64748b;
+  cursor: default;
+}
+
+@keyframes sugestoes-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

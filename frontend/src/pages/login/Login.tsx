@@ -1,11 +1,13 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { FiEye, FiEyeOff, FiLock, FiUser, FiSettings } from "react-icons/fi";
+import { FiAlertCircle, FiEye, FiEyeOff, FiLock, FiUser, FiSettings } from "react-icons/fi";
 import { useAuth } from "../../contexts/AuthContext";
+import { useTituloPagina } from "../../hooks/useTituloPagina";
 import { mensagemDeErro } from "../../services/api";
 import "./Login.css";
 
 export default function Login() {
+  useTituloPagina("Entrar");
   const { token, entrar: autenticar } = useAuth();
   const navigate = useNavigate();
   const [usuario, setUsuario] = useState("");
@@ -13,6 +15,16 @@ export default function Login() {
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [mensagem, setMensagem] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [demorando, setDemorando] = useState(false);
+
+  useEffect(() => {
+    if (!enviando) {
+      setDemorando(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setDemorando(true), 4000);
+    return () => window.clearTimeout(timer);
+  }, [enviando]);
 
   async function entrar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,9 +104,15 @@ export default function Login() {
               {enviando ? "Entrando..." : "Entrar"}
             </button>
           </form>
+          {demorando && (
+            <p className="login-info" role="status">
+              Conectando ao servidor... O primeiro acesso do dia pode levar até 1 minuto.
+            </p>
+          )}
           {mensagem && (
-            <p className="login-message" role="status">
-              {mensagem}
+            <p className="login-message" role="alert">
+              <FiAlertCircle aria-hidden="true" />
+              <span>{mensagem}</span>
             </p>
           )}
         </div>

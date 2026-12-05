@@ -12,5 +12,8 @@ export const config = {
   databaseUrl: obrigatoria("DATABASE_URL"),
   jwtSecret: obrigatoria("JWT_SECRET"),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "8h",
-  corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:5173"
+  corsOrigin: (process.env.CORS_ORIGIN ?? "http://localhost:5173")
+    .split(",")
+    .map((origem) => origem.trim().replace(/\/+$/, ""))
+    .filter(Boolean)
 };

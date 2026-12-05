@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useClientes } from "../contexts/ClientesContext";
 import { mensagemDeErro } from "../services/api";
 import {
@@ -12,39 +12,55 @@ import {
   type ItemFipe,
   type TipoVeiculo
 } from "../services/fipe";
+import type { Cliente } from "../types/Cliente";
 import type { Veiculo } from "../types/Veiculo";
-import "./ModalVeiculo.css";
+import { normalizarTexto } from "../utils/texto";
+import CampoSugestoes from "./CampoSugestoes";
+import Modal from "./Modal";
 
 export type DadosVeiculo = Omit<Veiculo, "id">;
 
 type ModalVeiculoProps = {
   onClose: () => void;
-  onSalvar: (dados: DadosVeiculo) => void;
+  onSalvar: (dados: DadosVeiculo) => Promise<void>;
   veiculo?: Veiculo | null;
 };
 
+function rotuloCliente(cliente: Cliente) {
+  return `${cliente.nome} — ${cliente.cpf}`;
+}
+
+function nomesUnicos(itens: ItemFipe[]) {
+  return [...new Set(itens.map((item) => item.nome))];
+}
+
 export default function ModalVeiculo({ onClose, onSalvar, veiculo }: ModalVeiculoProps) {
   const { clientes } = useClientes();
-  const [clienteId, setClienteId] = useState(veiculo ? String(veiculo.clienteId) : "");
+  const [proprietario, setProprietario] = useState(() => {
+    const dono = clientes.find((c) => c.id === veiculo?.clienteId);
+    return dono ? rotuloCliente(dono) : "";
+  });
   const [placa, setPlaca] = useState(veiculo?.placa ?? "");
   const [marca, setMarca] = useState(veiculo?.marca ?? "");
   const [modelo, setModelo] = useState(veiculo?.modelo ?? "");
   const [ano, setAno] = useState(veiculo ? String(veiculo.ano) : "");
   const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
 
   const [tipo, setTipo] = useState<TipoVeiculo | null>(veiculo ? null : "carros");
   const [marcasFipe, setMarcasFipe] = useState<ItemFipe[]>([]);
   const [modelosFipe, setModelosFipe] = useState<ItemFipe[]>([]);
   const [anosFipe, setAnosFipe] = useState<number[]>([]);
   const [carregandoMarcas, setCarregandoMarcas] = useState(true);
-  const [carregandoAnos, setCarregandoAnos] = useState(false);
   const [carregandoModelos, setCarregandoModelos] = useState(false);
+  const [carregandoAnos, setCarregandoAnos] = useState(false);
   const [erroFipe, setErroFipe] = useState("");
-  const usarFipe = !erroFipe;
-  const marcaFipe = marcasFipe.find((m) => mesmoNome(m.nome, marca));
-  const modeloFipe = modelosFipe.find((m) => mesmoNome(m.nome, modelo));
-  const codigoMarca = marcaFipe?.codigo ?? "";
-  const codigoModelo = modeloFipe?.codigo ?? "";
+
+  const codigoMarca = marcasFipe.find((m) => mesmoNome(m.nome, marca.trim()))?.codigo ?? "";
+  const codigoModelo = modelosFipe.find((m) => mesmoNome(m.nome, modelo.trim()))?.codigo ?? "";
+  const nomesMarcas = useMemo(() => nomesUnicos(marcasFipe), [marcasFipe]);
+  const nomesModelos = useMemo(() => nomesUnicos(modelosFipe), [modelosFipe]);
+  const rotulosClientes = useMemo(() => clientes.map(rotuloCliente), [clientes]);
 
   useEffect(() => {
     if (!veiculo) return;
@@ -120,8 +136,6 @@ export default function ModalVeiculo({ onClose, onSalvar, veiculo }: ModalVeicul
     };
   }, [tipo, codigoMarca, codigoModelo]);
 
-  const marcaForaDaLista = Boolean(marca) && !marcaFipe;
-  const modeloForaDaLista = Boolean(modelo) && !modeloFipe;
   const opcoesAno = anosFipe.length > 0 ? anosFipe : anosPadrao();
   const anoForaDaLista = Boolean(ano) && !opcoesAno.includes(Number(ano));
 
@@ -133,22 +147,35 @@ export default function ModalVeiculo({ onClose, onSalvar, veiculo }: ModalVeicul
   }
 
   function trocarMarca(nome: string) {
+    if (nome === marca) return;
     setMarca(nome);
-    setModelo("");
-    setAno("");
+    if (!mesmoNome(nome.trim(), marca.trim())) {
+      setModelo("");
+      setAno("");
+    }
   }
 
   function trocarModelo(nome: string) {
+    if (nome === modelo) return;
     setModelo(nome);
-    setAno("");
+    if (!mesmoNome(nome.trim(), modelo.trim())) setAno("");
   }
 
-  function salvar(event: FormEvent<HTMLFormElement>) {
+  function buscarCliente() {
+    const termo = normalizarTexto(proprietario.trim());
+    const porRotulo = clientes.find((c) => normalizarTexto(rotuloCliente(c)) === termo);
+    if (porRotulo) return porRotulo;
+    const porNome = clientes.filter((c) => normalizarTexto(c.nome) === termo);
+    return porNome.length === 1 ? porNome[0] : undefined;
+  }
+
+  async function salvar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const cliente = buscarCliente();
     const placaNormalizada = placa.trim().toUpperCase().replace(/[-\s]/g, "");
     const anoNumero = Number(ano);
-    if (!clientes.some((c) => c.id === Number(clienteId))) {
-      setErro("Selecione um proprietário válido.");
+    if (!cliente) {
+      setErro("Selecione um proprietário da lista de sugestões.");
       return;
     }
     if (!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(placaNormalizada)) {
@@ -168,149 +195,116 @@ export default function ModalVeiculo({ onClose, onSalvar, veiculo }: ModalVeicul
       return;
     }
     setErro("");
-    onSalvar({
-      clienteId: Number(clienteId),
-      placa: placaNormalizada,
-      marca: marca.trim(),
-      modelo: modelo.trim(),
-      ano: anoNumero
-    });
+    setSalvando(true);
+    try {
+      await onSalvar({
+        clienteId: cliente.id,
+        placa: placaNormalizada,
+        marca: marca.trim(),
+        modelo: modelo.trim(),
+        ano: anoNumero
+      });
+    } finally {
+      setSalvando(false);
+    }
   }
 
   return (
-    <div className="modal-overlay">
-      <div
-        className="modal-box veiculo-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-modal-veiculo"
-      >
-        <div className="modal-heading">
-          <h2 id="titulo-modal-veiculo">{veiculo ? "Editar Veículo" : "Novo Veículo"}</h2>
-          <button className="modal-close" type="button" onClick={onClose} aria-label="Fechar">
-            ×
-          </button>
-        </div>
-        <form onSubmit={salvar}>
-          <div className="form-grid">
-            <div className="form-field full">
-              <label htmlFor="veiculo-cliente">Proprietário *</label>
-              <select
-                id="veiculo-cliente"
-                value={clienteId}
-                onChange={(e) => setClienteId(e.target.value)}
+    <Modal
+      titulo={veiculo ? "Editar Veículo" : "Novo Veículo"}
+      subtitulo="Digite para buscar a marca e o modelo na tabela FIPE."
+      onClose={onClose}
+      className="modal-medio"
+    >
+      <form onSubmit={salvar} noValidate>
+        <div className="form-grid">
+          <div className="form-field full">
+            <label htmlFor="veiculo-cliente">Proprietário *</label>
+            <CampoSugestoes
+              id="veiculo-cliente"
+              valor={proprietario}
+              sugestoes={rotulosClientes}
+              onChange={setProprietario}
+              placeholder="Digite o nome ou CPF do cliente"
+              textoSemResultado="Nenhum cliente encontrado."
+              required
+            />
+          </div>
+          <div className="form-field">
+            <label htmlFor="veiculo-placa">Placa *</label>
+            <input
+              id="veiculo-placa"
+              value={placa}
+              onChange={(e) => setPlaca(e.target.value.toUpperCase())}
+              maxLength={8}
+              placeholder="ABC1D23"
+              required
+            />
+          </div>
+          {erroFipe ? (
+            <div className="form-field">
+              <label htmlFor="veiculo-ano">Ano *</label>
+              <input
+                id="veiculo-ano"
+                inputMode="numeric"
+                value={ano}
+                onChange={(e) => setAno(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                placeholder={String(new Date().getFullYear())}
                 required
+              />
+            </div>
+          ) : (
+            <div className="form-field">
+              <label htmlFor="veiculo-tipo">Tipo de veículo *</label>
+              <select
+                id="veiculo-tipo"
+                value={tipo ?? ""}
+                onChange={(e) => trocarTipo(e.target.value as TipoVeiculo)}
+                disabled={!tipo}
               >
-                <option value="">Selecione um cliente</option>
-                {clientes.map((cliente) => (
-                  <option key={cliente.id} value={cliente.id}>
-                    {cliente.nome} — {cliente.cpf}
+                {!tipo && <option value="">Identificando tipo...</option>}
+                {TIPOS_VEICULO.map((t) => (
+                  <option key={t.valor} value={t.valor}>
+                    {t.rotulo}
                   </option>
                 ))}
               </select>
             </div>
-            <div className="form-field">
-              <label htmlFor="veiculo-placa">Placa *</label>
-              <input
-                id="veiculo-placa"
-                value={placa}
-                onChange={(e) => setPlaca(e.target.value.toUpperCase())}
-                maxLength={8}
-                placeholder="ABC1D23"
-                required
-              />
-            </div>
-            {usarFipe ? (
-              <>
-                <div className="form-field">
-                  <label htmlFor="veiculo-tipo">Tipo de veículo *</label>
-                  <select
-                    id="veiculo-tipo"
-                    value={tipo ?? ""}
-                    onChange={(e) => trocarTipo(e.target.value as TipoVeiculo)}
-                    disabled={!tipo}
-                  >
-                    {!tipo && <option value="">Identificando tipo...</option>}
-                    {TIPOS_VEICULO.map((t) => (
-                      <option key={t.valor} value={t.valor}>
-                        {t.rotulo}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="form-field full">
-                  <label htmlFor="veiculo-marca">Marca *</label>
-                  <select
-                    id="veiculo-marca"
-                    value={marcaFipe?.nome ?? marca}
-                    onChange={(e) => trocarMarca(e.target.value)}
-                    disabled={carregandoMarcas}
-                    required
-                  >
-                    <option value="">
-                      {carregandoMarcas
-                        ? "Carregando marcas da tabela FIPE..."
-                        : "Selecione a marca"}
-                    </option>
-                    {marcaForaDaLista && <option value={marca}>{marca}</option>}
-                    {marcasFipe.map((m) => (
-                      <option key={m.codigo} value={m.nome}>
-                        {m.nome}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="form-field full">
-                  <label htmlFor="veiculo-modelo">Modelo *</label>
-                  <select
-                    id="veiculo-modelo"
-                    value={modeloFipe?.nome ?? modelo}
-                    onChange={(e) => trocarModelo(e.target.value)}
-                    disabled={!marca || carregandoModelos}
-                    required
-                  >
-                    <option value="">
-                      {!marca
-                        ? "Selecione a marca primeiro"
-                        : carregandoModelos
-                          ? "Carregando modelos..."
-                          : "Selecione o modelo"}
-                    </option>
-                    {modeloForaDaLista && <option value={modelo}>{modelo}</option>}
-                    {modelosFipe.map((m) => (
-                      <option key={m.codigo} value={m.nome}>
-                        {m.nome}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="form-field">
-                  <label htmlFor="veiculo-marca">Marca *</label>
-                  <input
-                    id="veiculo-marca"
-                    value={marca}
-                    onChange={(e) => setMarca(e.target.value)}
-                    maxLength={50}
-                    placeholder="Chevrolet"
-                    required
-                  />
-                </div>
-                <div className="form-field">
-                  <label htmlFor="veiculo-modelo">Modelo *</label>
-                  <input
-                    id="veiculo-modelo"
-                    value={modelo}
-                    onChange={(e) => setModelo(e.target.value)}
-                    maxLength={50}
-                    placeholder="Onix"
-                    required
-                  />
-                </div>
-              </>
-            )}
+          )}
+          <div className="form-field full">
+            <label htmlFor="veiculo-marca">Marca *</label>
+            <CampoSugestoes
+              id="veiculo-marca"
+              valor={marca}
+              sugestoes={nomesMarcas}
+              onChange={trocarMarca}
+              carregando={!erroFipe && carregandoMarcas}
+              textoCarregando="Carregando marcas da tabela FIPE..."
+              placeholder="Digite a marca (ex.: Fiat, Chevrolet, Honda)"
+              textoSemResultado="Marca não encontrada na FIPE. Ela será salva como digitada."
+              maxLength={50}
+              required
+            />
+          </div>
+          <div className="form-field full">
+            <label htmlFor="veiculo-modelo">Modelo *</label>
+            <CampoSugestoes
+              id="veiculo-modelo"
+              valor={modelo}
+              sugestoes={nomesModelos}
+              onChange={trocarModelo}
+              carregando={carregandoModelos}
+              textoCarregando="Carregando modelos..."
+              desabilitado={!erroFipe && !marca.trim()}
+              placeholder={
+                !erroFipe && !marca.trim() ? "Informe a marca primeiro" : "Digite o modelo"
+              }
+              textoSemResultado="Modelo não encontrado na FIPE. Ele será salvo como digitado."
+              maxLength={50}
+              required
+            />
+          </div>
+          {!erroFipe && (
             <div className="form-field">
               <label htmlFor="veiculo-ano">Ano *</label>
               <select
@@ -331,28 +325,26 @@ export default function ModalVeiculo({ onClose, onSalvar, veiculo }: ModalVeicul
                 ))}
               </select>
             </div>
-          </div>
-          {erroFipe && (
-            <p className="info-box">{erroFipe} Informe a marca e o modelo manualmente.</p>
           )}
-          {clientes.length === 0 && (
-            <p className="info-box">Cadastre um cliente antes de cadastrar veículos.</p>
-          )}
-          {erro && (
-            <p className="form-error" role="alert">
-              {erro}
-            </p>
-          )}
-          <div className="modal-footer">
-            <button className="btn-secondary" type="button" onClick={onClose}>
-              Cancelar
-            </button>
-            <button type="submit" className="btn-primary">
-              {veiculo ? "Salvar Alterações" : "Salvar Veículo"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
+        {erroFipe && <p className="info-box">{erroFipe} Informe a marca e o modelo manualmente.</p>}
+        {clientes.length === 0 && (
+          <p className="info-box">Cadastre um cliente antes de cadastrar veículos.</p>
+        )}
+        {erro && (
+          <p className="form-error" role="alert">
+            {erro}
+          </p>
+        )}
+        <div className="modal-footer">
+          <button className="btn-secondary" type="button" onClick={onClose}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn-primary" disabled={salvando}>
+            {salvando ? "Salvando..." : veiculo ? "Salvar Alterações" : "Salvar Veículo"}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }

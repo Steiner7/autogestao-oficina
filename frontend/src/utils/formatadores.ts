@@ -14,3 +14,7 @@ export function formatarData(data: string) {
 export function numeroOS(id: number) {
   return `#${String(id).padStart(3, "0")}`;
 }
+
+export function descreverVeiculo(veiculo: { marca: string; modelo: string; placa: string }) {
+  return `${veiculo.marca} ${veiculo.modelo} - ${veiculo.placa}`;
+}

@@ -51,7 +51,7 @@ A API fica em `http://localhost:3333/api`.
 | `DATABASE_URL` | Conexão do PostgreSQL |
 | `JWT_SECRET` | Segredo para assinar os tokens — use um valor longo e aleatório |
 | `JWT_EXPIRES_IN` | Validade do token (padrão `8h`) |
-| `CORS_ORIGIN` | Origem do front-end liberada no CORS (padrão `http://localhost:5173`) |
+| `CORS_ORIGIN` | Origens do front-end liberadas no CORS, separadas por vírgula (padrão `http://localhost:5173`) |
 
 ## Rotas
 

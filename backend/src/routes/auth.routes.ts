@@ -5,6 +5,7 @@ import { z } from "zod";
 import { config } from "../config.js";
 import { pool } from "../db.js";
 import { autenticar } from "../middlewares/autenticar.js";
+import { limitarTentativas } from "../middlewares/limitarTentativas.js";
 import { HttpError } from "../utils/HttpError.js";
 
 const loginSchema = z.object({
@@ -14,7 +15,7 @@ const loginSchema = z.object({
 
 export const authRoutes = Router();
 
-authRoutes.post("/login", async (req, res) => {
+authRoutes.post("/login", limitarTentativas(10, 15 * 60 * 1000), async (req, res) => {
   const { login, senha } = loginSchema.parse(req.body);
   const { rows } = await pool.query<{ id: number; nome: string; login: string; senha: string }>(
     "SELECT id_usuario AS id, nome, login, senha FROM usuario WHERE login = $1",
